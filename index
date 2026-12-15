@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cuentas claras</title>
+<meta name="claude:search" content="Sitio con 50 calculadoras en pesos mexicanos: créditos e hipotecas, ahorro e inversión, ISR, sueldo neto, aguinaldo, IVA, márgenes de negocio, IMC y más. Se busca por nombre, se filtra por categoría y cada resultado se calcula al escribir. Parecido a un directorio de calculadoras financieras de México.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: cabecera con buscador y categorías, rejilla de calculadoras por categoría; vista de calculadora en dos columnas (datos | resultado) que se apilan en móvil. Tipografía: Plex Sans para texto, Plex Mono para cifras. */
+:root{
+  --bg:#F2F5F6; --surface:#FFFFFF; --surface-2:#F6F8F9; --ink:#11202A; --muted:#566772; --line:#D3DCE1;
+  --accent:#0B6E5C; --accent-ink:#FFFFFF; --accent-soft:#DFF1EB; --err:#B3261E;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-num:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E161B; --surface:#151F26; --surface-2:#1B2830; --ink:#E6EEF2; --muted:#9AAAB4; --line:#283842;
+    --accent:#4CC3A5; --accent-ink:#05211A; --accent-soft:#15352E; --err:#FF8A80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E161B; --surface:#151F26; --surface-2:#1B2830; --ink:#E6EEF2; --muted:#9AAAB4; --line:#283842;
+  --accent:#4CC3A5; --accent-ink:#05211A; --accent-soft:#15352E; --err:#FF8A80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1080px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.top{padding-block:28px 6px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+.mark svg{width:18px;height:18px}
+.brand h1{margin:0;font-size:clamp(1.5rem,4vw,2rem);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.sub{margin:10px 0 0;color:var(--muted);max-width:62ch}
+
+.search{margin-top:18px}
+.search input{
+  width:100%;padding:12px 14px;font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;
+}
+.search input::placeholder{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{
+  font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer;
+}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:500}
+.chip .n{color:var(--muted);font-family:var(--font-num);margin-left:4px}
+
+.cat{margin:28px 0 10px;display:flex;align-items:baseline;gap:10px;font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cat span{font-family:var(--font-num);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.tile{display:block;padding:12px 14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;text-decoration:none;min-width:0}
+.tile:hover{border-color:var(--accent)}
+.tile b{display:block;font-weight:600;font-size:15px}
+.tile small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.4}
+.empty{margin:36px 0;color:var(--muted)}
+
+.back{display:inline-block;margin:22px 0 4px;color:var(--muted);text-decoration:none;font-size:14px}
+.back:hover{color:var(--accent)}
+.calc-h{margin:6px 0 2px;font-size:clamp(1.4rem,3.6vw,1.9rem);font-weight:600;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
+.calc-d{margin:0 0 18px;color:var(--muted);max-width:62ch}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media (max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.res{position:sticky;top:12px}
+@media (max-width:760px){.res{position:static}}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:13px;font-weight:500;color:var(--muted)}
+.ctl{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding-inline:10px}
+.ctl:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ctl input,.ctl select{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 0;outline:none}
+.ctl input[type=number]{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.ctl select{cursor:pointer}
+.ad{color:var(--muted);font-family:var(--font-num);font-size:13px;white-space:nowrap}
+.hint{font-size:12px;color:var(--muted)}
+
+.res-label{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.res-main{font-family:var(--font-num);font-size:clamp(1.8rem,5vw,2.5rem);font-weight:500;color:var(--accent);line-height:1.15;margin-top:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rows{margin:16px 0 0}
+.row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.row dt{color:var(--muted);min-width:0}
+.row dd{margin:0;font-family:var(--font-num);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tw{overflow-x:auto;margin-top:16px;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:600;color:var(--muted);text-align:right;padding:8px 8px 6px;white-space:nowrap}
+td{font-family:var(--font-num);font-variant-numeric:tabular-nums;text-align:right;padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.err{color:var(--err);margin:0}
+.copy{margin-top:16px;font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.copy:hover{border-color:var(--accent)}
+.rel{margin-top:30px}
+.rel .grid{margin-top:8px}
+
+.foot{margin-top:44px;padding-block:20px 34px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.foot p{margin:0 0 6px;max-width:80ch}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Cuentas claras, inicio">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><rect x="2" y="5" width="14" height="2.4" rx="1.2" fill="#fff"/><rect x="2" y="10.6" width="14" height="2.4" rx="1.2" fill="#fff"/></svg></span>
+      <h1>Cuentas claras</h1>
+    </a>
+    <p class="sub">50 calculadoras en pesos mexicanos para créditos, ahorro, impuestos, nómina y negocio. Los valores iniciales son ejemplos: cámbialos por los tuyos y el resultado se actualiza al instante.</p>
+  </header>
+
+  <main>
+    <section id="home">
+      <div class="search">
+        <label class="sr" for="q">Buscar calculadora</label>
+        <input id="q" type="search" autocomplete="off" placeholder="Buscar: hipoteca, ISR, aguinaldo, IVA, CETES…">
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
+      <div id="list"></div>
+    </section>
+    <section id="calcview" hidden></section>
+  </main>
+
+  <footer class="foot">
+    <p>Resultados informativos. No sustituyen la asesoría de un contador, abogado o asesor financiero, y no incluyen comisiones, seguros ni cargos propios de cada institución salvo que se indique.</p>
+    <p>Datos fiscales de 2026: UMA diaria $117.31 (INEGI, vigente desde el 1 de febrero de 2026) y tarifa mensual del Art. 96 de la LISR (Anexo 8 de la RMF 2026). Se actualizan cada año.</p>
+  </footer>
+</div>
+
+<script id="calc-data">
+/* ---------- Datos y fórmulas (sin acceso al DOM) ---------- */
+const UMA={dia:117.31,mes:3566.22,anio:42794.64};
+const ISR_TABLE=[[0.01,0,1.92],[844.60,16.22,6.40],[7168.52,420.95,10.88],[12598.03,1011.68,16.00],[14644.65,1339.14,17.92],[17533.65,1856.84,21.36],[35362.84,5665.16,23.52],[55736.69,10457.09,30.00],[106410.51,25659.23,32.00],[141880.67,37009.69,34.00],[425642.00,133488.54,35.00]];
+const SUBSIDIO={monto:535.65,tope:11492.66};
+const FACTOR_MIN=1.0493;
+
+const n=x=>{const y=Number(x);return Number.isFinite(y)?y:0};
+const fail=m=>{throw new Error(m)};
+const need=(c,m)=>{if(!c)fail(m)};
+const pmt=(r,N,pv)=>r===0?pv/N:pv*r/(1-Math.pow(1+r,-N));
+const pvAnn=(r,N,pay)=>r===0?pay*N:pay*(1-Math.pow(1+r,-N))/r;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const F=(k,label,def,o={})=>Object.assign({k,label,def,type:'number'},o);
+const S=(k,label,def,options,o={})=>Object.assign({k,label,def,type:'select',options},o);
+
+function isrMensual(ing){
+  if(ing<0.01)return{li:0,exc:0,pct:0,marg:0,cf:0,causado:0,sub:0,isr:0};
+  let row=ISR_TABLE[0];
+  for(const r of ISR_TABLE){if(ing>=r[0])row=r}
+  const exc=ing-row[0],marg=exc*row[2]/100,causado=row[1]+marg;
+  const sub=ing<=SUBSIDIO.tope?SUBSIDIO.monto:0;
+  return{li:row[0],exc,pct:row[2],marg,cf:row[1],causado,sub,isr:Math.max(0,causado-sub)};
+}
+function imssObrero(mensual,factor){
+  const sbc=Math.min(mensual/30.4*factor,25*UMA.dia);
+  const diario=sbc*0.02375+Math.max(0,sbc-3*UMA.dia)*0.004;
+  return{sbc,imss:diario*30.4};
+}
+function parseFlows(s){
+  const a=String(s).split(/[\s,;]+/).filter(Boolean).map(x=>Number(x.replace(/\$/g,'')));
+  if(a.length<2||a.some(x=>!Number.isFinite(x)))fail('Escribe al menos dos flujos numéricos separados por comas, sin separador de miles.');
+  return a;
+}
+function irr(fl){
+  const f=r=>fl.reduce((s,c,t)=>s+c/Math.pow(1+r,t),0);
+  let lo=-0.99,hi=10,flo=f(lo),fhi=f(hi);
+  if(!(flo*fhi<0))return NaN;
+  for(let i=0;i<300;i++){const mid=(lo+hi)/2,fm=f(mid);if(flo*fm<=0){hi=mid;fhi=fm}else{lo=mid;flo=fm}}
+  return(lo+hi)/2;
+}
+function parseDate(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');
+  if(!m)fail('Escribe fechas válidas.');
+  return new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+}
+function vacDias(y){return y<=5?10+2*y:20+2*Math.ceil((y-5)/5)}
+
+const CATS=[
+  {id:'creditos',label:'Créditos y deudas'},
+  {id:'ahorro',label:'Ahorro e inversión'},
+  {id:'impuestos',label:'Impuestos y nómina'},
+  {id:'negocio',label:'Negocio'},
+  {id:'diario',label:'Día a día y salud'}
+];
+
+const CALCS=[
+/* ===== Créditos y deudas (9) ===== */
+{id:'prestamo',cat:'creditos',name:'Pago de un préstamo',desc:'Mensualidad, intereses y total a pagar de un crédito personal.',tags:'credito personal mensualidad nomina',
+ fields:[F('monto','Monto del préstamo',100000,{pre:'$'}),F('tasa','Tasa de interés anual',24,{suf:'%'}),F('plazo','Plazo',24,{suf:'meses'})],
+ run(v){const P=n(v.monto),r=n(v.tasa)/1200,N=Math.round(n(v.plazo));
+  need(P>0,'Escribe un monto mayor que 0.');need(N>0,'El plazo debe ser de al menos 1 mes.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=pmt(r,N,P);
+  return{main:['Pago mensual',pay,'mxn'],rows:[['Total a pagar',pay*N,'mxn'],['Intereses totales',pay*N-P,'mxn'],['Intereses sobre el monto',(pay*N-P)/P*100,'pct']],
+   note:'Tasa nominal anual con pagos mensuales iguales. No incluye comisiones, seguros ni IVA de los intereses.'}}},
+
+{id:'hipoteca',cat:'creditos',name:'Crédito hipotecario',desc:'Mensualidad de una hipoteca según valor de la vivienda, enganche y plazo.',tags:'casa vivienda infonavit fovissste banco enganche',
+ fields:[F('valor','Valor de la vivienda',1500000,{pre:'$'}),F('eng','Enganche',20,{suf:'%'}),F('tasa','Tasa de interés anual',10.5,{suf:'%'}),F('anios','Plazo',20,{suf:'años'})],
+ run(v){const V=n(v.valor),e=n(v.eng)/100,r=n(v.tasa)/1200,N=Math.round(n(v.anios)*12);
+  need(V>0,'Escribe el valor de la vivienda.');need(e>=0&&e<1,'El enganche debe estar entre 0% y 99%.');need(N>0,'El plazo debe ser de al menos 1 año.');need(r>=0,'La tasa no puede ser negativa.');
+  const P=V*(1-e),pay=pmt(r,N,P);
+  return{main:['Mensualidad',pay,'mxn'],rows:[['Enganche',V*e,'mxn'],['Monto del crédito',P,'mxn'],['Intereses totales',pay*N-P,'mxn'],['Total pagado al banco',pay*N,'mxn'],['Ingreso mensual sugerido (pago ≤ 30%)',pay/0.3,'mxn']],
+   note:'No incluye seguros de vida y daños, avalúo, comisiones ni gastos notariales.'}}},
+
+{id:'auto',cat:'creditos',name:'Crédito automotriz',desc:'Cuánto pagarás al mes por un auto financiado.',tags:'carro coche vehiculo financiamiento',
+ fields:[F('precio','Precio del auto',350000,{pre:'$'}),F('eng','Enganche',20,{suf:'%'}),F('tasa','Tasa de interés anual',14,{suf:'%'}),F('plazo','Plazo',48,{suf:'meses'})],
+ run(v){const V=n(v.precio),e=n(v.eng)/100,r=n(v.tasa)/1200,N=Math.round(n(v.plazo));
+  need(V>0,'Escribe el precio del auto.');need(e>=0&&e<1,'El enganche debe estar entre 0% y 99%.');need(N>0,'El plazo debe ser de al menos 1 mes.');need(r>=0,'La tasa no puede ser negativa.');
+  const P=V*(1-e),pay=pmt(r,N,P);
+  return{main:['Pago mensual',pay,'mxn'],rows:[['Enganche',V*e,'mxn'],['Monto financiado',P,'mxn'],['Intereses totales',pay*N-P,'mxn'],['Costo total del auto',V*e+pay*N,'mxn']],
+   note:'No incluye seguro del auto, comisión por apertura ni gastos de placas y tenencia.'}}},
+
+{id:'liquidar-deuda',cat:'creditos',name:'Liquidar una deuda con pago fijo',desc:'En cuánto tiempo terminas de pagar una tarjeta si abonas lo mismo cada mes.',tags:'tarjeta de credito saldo pago minimo',
+ fields:[F('saldo','Saldo de la deuda',20000,{pre:'$'}),F('tasa','Tasa de interés anual',45,{suf:'%'}),F('pago','Pago mensual',1500,{pre:'$'})],
+ run(v){const B=n(v.saldo),r=n(v.tasa)/1200,P=n(v.pago);
+  need(B>0,'Escribe el saldo de la deuda.');need(P>0,'Escribe el pago mensual.');
+  need(P>B*r,'Con ese pago no se reduce la deuda: ni cubre los intereses del mes ('+(B*r).toFixed(2)+'). Sube el pago.');
+  let bal=B,paid=0,k=0;while(bal>0.005&&k<2000){const i=bal*r;const p=Math.min(P,bal+i);bal=bal+i-p;paid+=p;k++}
+  return{main:['Tiempo para liquidar',k,'ym'],rows:[['Número de pagos',k,'int'],['Total pagado',paid,'mxn'],['Intereses totales',paid-B,'mxn']],
+   note:'Supone que no haces nuevas compras con la tarjeta. El último pago puede ser menor.'}}},
+
+{id:'deuda-en-meses',cat:'creditos',name:'Pago para liquidar en N meses',desc:'Cuánto abonar cada mes para terminar una deuda en la fecha que quieras.',tags:'tarjeta de credito meta deuda',
+ fields:[F('saldo','Saldo de la deuda',30000,{pre:'$'}),F('tasa','Tasa de interés anual',42,{suf:'%'}),F('meses','Meses para liquidar',12,{suf:'meses'})],
+ run(v){const B=n(v.saldo),r=n(v.tasa)/1200,N=Math.round(n(v.meses));
+  need(B>0,'Escribe el saldo de la deuda.');need(N>0,'Escribe al menos 1 mes.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=pmt(r,N,B);
+  return{main:['Pago mensual necesario',pay,'mxn'],rows:[['Total a pagar',pay*N,'mxn'],['Intereses totales',pay*N-B,'mxn']],
+   note:'Pago fijo mensual sin nuevas compras.'}}},
+
+{id:'prepago',cat:'creditos',name:'Abono extra a capital',desc:'Cuánto tiempo e intereses ahorras si pagas un poco más cada mes.',tags:'prepago adelantar pagos hipoteca ahorro intereses',
+ fields:[F('saldo','Saldo actual del crédito',800000,{pre:'$'}),F('tasa','Tasa de interés anual',10.5,{suf:'%'}),F('plazo','Meses que faltan',240,{suf:'meses'}),F('extra','Abono extra mensual',1000,{pre:'$'})],
+ run(v){const B=n(v.saldo),r=n(v.tasa)/1200,N=Math.round(n(v.plazo)),X=n(v.extra);
+  need(B>0,'Escribe el saldo del crédito.');need(N>0,'Escribe los meses que faltan.');need(X>=0,'El abono extra no puede ser negativo.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=pmt(r,N,B),base=pay*N-B;
+  let bal=B,int=0,k=0;while(bal>0.005&&k<3000){const i=bal*r;int+=i;const p=Math.min(pay+X,bal+i);bal=bal+i-p;k++}
+  return{main:['Intereses que ahorras',base-int,'mxn'],rows:[['Pago mensual actual',pay,'mxn'],['Pago con abono extra',pay+X,'mxn'],['Nuevo plazo',k,'ym'],['Tiempo que te ahorras',N-k,'ym'],['Intereses sin abono extra',base,'mxn'],['Intereses con abono extra',int,'mxn']],
+   note:'Confirma con tu banco que el abono extra se aplique a capital y no se cobre comisión por prepago.'}}},
+
+{id:'amortizacion',cat:'creditos',name:'Tabla de amortización por año',desc:'Cuánto de tus pagos va a intereses y cuánto a capital, año por año.',tags:'amortizar saldo capital interes tabla',
+ fields:[F('monto','Monto del crédito',1000000,{pre:'$'}),F('tasa','Tasa de interés anual',11,{suf:'%'}),F('anios','Plazo',15,{suf:'años'})],
+ run(v){const P=n(v.monto),r=n(v.tasa)/1200,Y=Math.round(n(v.anios)),N=Y*12;
+  need(P>0,'Escribe el monto del crédito.');need(Y>=1&&Y<=40,'El plazo debe ser de 1 a 40 años.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=pmt(r,N,P);let bal=P;const rows=[];let tI=0;
+  for(let y=1;y<=Y;y++){let yi=0,yc=0;for(let m=0;m<12;m++){const i=bal*r,c=pay-i;yi+=i;yc+=c;bal-=c}
+   tI+=yi;rows.push([y,pay*12,yi,yc,Math.max(0,bal)])}
+  return{main:['Pago mensual',pay,'mxn'],rows:[['Intereses totales',tI,'mxn'],['Total pagado',pay*N,'mxn']],
+   table:{head:['Año','Pagos','Interés','Capital','Saldo'],rows,f:['int','mxn0','mxn0','mxn0','mxn0']},
+   note:'Observa cómo al inicio casi todo el pago son intereses.'}}},
+
+{id:'capacidad-credito',cat:'creditos',name:'Capacidad de crédito',desc:'Cuánto crédito y qué vivienda podrías pagar según tu ingreso.',tags:'cuanto me prestan hipoteca ingreso endeudamiento',
+ fields:[F('ing','Ingreso mensual neto',30000,{pre:'$'}),F('deudas','Pagos de otras deudas al mes',2000,{pre:'$'}),F('pct','Porcentaje del ingreso para el pago',30,{suf:'%'}),F('tasa','Tasa de interés anual',10.5,{suf:'%'}),F('anios','Plazo',20,{suf:'años'}),F('eng','Enganche',20,{suf:'%'})],
+ run(v){const I=n(v.ing),D=n(v.deudas),p=n(v.pct)/100,r=n(v.tasa)/1200,N=Math.round(n(v.anios)*12),e=n(v.eng)/100;
+  need(I>0,'Escribe tu ingreso mensual.');need(N>0,'El plazo debe ser de al menos 1 año.');need(e>=0&&e<1,'El enganche debe estar entre 0% y 99%.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=I*p-D;need(pay>0,'Tus otras deudas ya consumen el porcentaje disponible. Reduce deudas o sube el porcentaje.');
+  const P=pvAnn(r,N,pay);
+  return{main:['Crédito máximo',P,'mxn'],rows:[['Pago mensual máximo',pay,'mxn'],['Valor máximo de vivienda',P/(1-e),'mxn'],['Enganche necesario',P/(1-e)*e,'mxn']],
+   note:'Regla común: que el total de tus pagos de deuda no pase de 30% a 40% de tu ingreso. El banco hace su propio análisis.'}}},
+
+{id:'costo-total',cat:'creditos',name:'Costo anual total (CAT) aproximado',desc:'El costo real de un crédito al contar la comisión por apertura.',tags:'cat comision apertura costo real credito',
+ fields:[F('monto','Monto del crédito',100000,{pre:'$'}),F('com','Comisión por apertura',3,{suf:'%'}),F('tasa','Tasa de interés anual',20,{suf:'%'}),F('plazo','Plazo',24,{suf:'meses'})],
+ run(v){const P=n(v.monto),c=n(v.com)/100,r=n(v.tasa)/1200,N=Math.round(n(v.plazo));
+  need(P>0,'Escribe el monto del crédito.');need(N>0,'El plazo debe ser de al menos 1 mes.');need(c>=0&&c<1,'La comisión debe estar entre 0% y 99%.');need(r>=0,'La tasa no puede ser negativa.');
+  const pay=pmt(r,N,P),fl=[P*(1-c)];for(let i=0;i<N;i++)fl.push(-pay);
+  const m=irr(fl);need(Number.isFinite(m),'No se pudo calcular el CAT con esos datos.');
+  return{main:['CAT aproximado',(Math.pow(1+m,12)-1)*100,'pct'],rows:[['Tasa nominal anual',n(v.tasa),'pct'],['Pago mensual',pay,'mxn'],['Comisión por apertura',P*c,'mxn'],['Recibes en la mano',P*(1-c),'mxn']],
+   note:'El CAT oficial también incluye seguros y otros cargos. Úsalo para comparar, y pide el CAT a la institución.'}}},
+
+/* ===== Ahorro e inversión (15) ===== */
+{id:'interes-compuesto',cat:'ahorro',name:'Interés compuesto',desc:'Cuánto crece un capital cuando los intereses también generan intereses.',tags:'inversion crecimiento rendimiento capitalizacion',
+ fields:[F('cap','Capital inicial',50000,{pre:'$'}),F('tasa','Tasa de interés anual',8,{suf:'%'}),F('anios','Tiempo',10,{suf:'años'}),S('m','Capitalización','12',[['1','Anual'],['2','Semestral'],['4','Trimestral'],['12','Mensual'],['365','Diaria']])],
+ run(v){const C=n(v.cap),j=n(v.tasa)/100,t=n(v.anios),m=Number(v.m)||12;
+  need(C>0,'Escribe el capital inicial.');need(t>0,'Escribe el tiempo en años.');
+  const A=C*Math.pow(1+j/m,m*t);
+  return{main:['Monto final',A,'mxn'],rows:[['Interés ganado',A-C,'mxn'],['Veces tu capital',A/C,'x']],note:'No descuenta impuestos ni inflación.'}}},
+
+{id:'interes-simple',cat:'ahorro',name:'Interés simple',desc:'Interés que genera un capital sin reinvertir los intereses.',tags:'prestamo entre personas rendimiento',
+ fields:[F('cap','Capital',20000,{pre:'$'}),F('tasa','Tasa de interés anual',12,{suf:'%'}),F('meses','Tiempo',18,{suf:'meses'})],
+ run(v){const C=n(v.cap),r=n(v.tasa)/100,t=n(v.meses);need(C>0,'Escribe el capital.');need(t>0,'Escribe el tiempo en meses.');
+  const I=C*r*t/12;return{main:['Interés generado',I,'mxn'],rows:[['Monto final',C+I,'mxn']],note:'Fórmula: capital × tasa × tiempo en años.'}}},
+
+{id:'ahorro-mensual',cat:'ahorro',name:'Ahorro con aportaciones mensuales',desc:'Cuánto juntas si ahorras una cantidad fija cada mes.',tags:'ahorro constante inversion mensual futuro',
+ fields:[F('ini','Ahorro inicial',10000,{pre:'$'}),F('apor','Aportación mensual',2000,{pre:'$'}),F('tasa','Rendimiento anual',9,{suf:'%'}),F('anios','Tiempo',10,{suf:'años'})],
+ run(v){const P=n(v.ini),A=n(v.apor),i=n(v.tasa)/1200,N=Math.round(n(v.anios)*12);need(N>0,'Escribe el tiempo en años.');need(P>0||A>0,'Escribe un ahorro inicial o una aportación mensual.');
+  const g=Math.pow(1+i,N),FV=P*g+(i===0?A*N:A*(g-1)/i),put=P+A*N;
+  return{main:['Monto final',FV,'mxn'],rows:[['Total que aportaste',put,'mxn'],['Intereses ganados',FV-put,'mxn']],note:'Aportaciones al final de cada mes, rendimiento constante, sin impuestos ni inflación.'}}},
+
+{id:'meta-ahorro',cat:'ahorro',name:'Meta de ahorro',desc:'Cuánto guardar cada mes para llegar a una cantidad en cierto tiempo.',tags:'meta viaje enganche fondo objetivo',
+ fields:[F('meta','Meta',200000,{pre:'$'}),F('ini','Ahorro actual',10000,{pre:'$'}),F('tasa','Rendimiento anual',8,{suf:'%'}),F('anios','Tiempo',3,{suf:'años'})],
+ run(v){const G=n(v.meta),P=n(v.ini),i=n(v.tasa)/1200,N=Math.round(n(v.anios)*12);need(G>0,'Escribe tu meta.');need(N>0,'Escribe el tiempo en años.');
+  const g=Math.pow(1+i,N),falta=G-P*g,A=falta<=0?0:(i===0?falta/N:falta*i/(g-1));
+  return{main:['Ahorro mensual necesario',A,'mxn'],rows:[['Total que aportarás',A*N,'mxn'],['Intereses estimados',G-P-A*N,'mxn']],note:falta<=0?'Tu ahorro actual ya alcanza la meta con ese rendimiento.':'Aportaciones al final de cada mes, sin impuestos.'}}},
+
+{id:'cetes',cat:'ahorro',name:'Rendimiento de CETES o pagaré',desc:'Interés bruto y neto de una inversión a plazo fijo en días.',tags:'cetes pagare plazo fijo retencion isr bono',
+ fields:[F('monto','Monto invertido',100000,{pre:'$'}),F('tasa','Tasa de rendimiento anual',7,{suf:'%'}),F('dias','Plazo',28,{suf:'días'}),F('ret','Retención de ISR anual sobre el capital',0.5,{suf:'%',hint:'Verifica la tasa vigente en la Ley de Ingresos.'})],
+ run(v){const M=n(v.monto),t=n(v.tasa)/100,d=n(v.dias),ret=n(v.ret)/100;need(M>0,'Escribe el monto.');need(d>0,'Escribe el plazo en días.');
+  const bruto=M*t*d/360,rt=M*ret*d/360,neto=bruto-rt;
+  return{main:['Rendimiento neto',neto,'mxn'],rows:[['Rendimiento bruto',bruto,'mxn'],['Retención de ISR',rt,'mxn'],['Monto al vencimiento',M+neto,'mxn'],['Tasa neta anualizada',neto/M*360/d*100,'pct']],note:'Año de 360 días. La retención es un pago provisional; el ajuste se hace en tu declaración anual.'}}},
+
+{id:'rendimiento-real',cat:'ahorro',name:'Rendimiento real',desc:'Cuánto gana tu inversión después de descontar la inflación.',tags:'inflacion tasa real fisher',
+ fields:[F('nom','Rendimiento nominal anual',9,{suf:'%'}),F('inf','Inflación anual',4,{suf:'%'})],
+ run(v){const a=n(v.nom)/100,b=n(v.inf)/100;need(b>-1,'La inflación no es válida.');const real=((1+a)/(1+b)-1)*100;
+  return{main:['Rendimiento real anual',real,'pct'],rows:[['Diferencia simple (nominal − inflación)',n(v.nom)-n(v.inf),'pct']],note:'Un resultado negativo significa que tu dinero pierde poder de compra.'}}},
+
+{id:'valor-presente',cat:'ahorro',name:'Valor presente',desc:'Cuánto vale hoy una cantidad que recibirás en el futuro.',tags:'descuento valor futuro vp',
+ fields:[F('fv','Cantidad futura',500000,{pre:'$'}),F('tasa','Tasa de descuento anual',8,{suf:'%'}),F('anios','Años para recibirla',5,{suf:'años'})],
+ run(v){const FV=n(v.fv),r=n(v.tasa)/100,t=n(v.anios);need(FV>0,'Escribe la cantidad futura.');need(t>=0,'Los años no pueden ser negativos.');
+  const PV=FV/Math.pow(1+r,t);return{main:['Valor presente',PV,'mxn'],rows:[['Diferencia',FV-PV,'mxn']]}}},
+
+{id:'regla-72',cat:'ahorro',name:'Regla del 72',desc:'En cuántos años se duplica tu dinero a cierta tasa.',tags:'duplicar inversion años',
+ fields:[F('tasa','Tasa de rendimiento anual',8,{suf:'%'})],
+ run(v){const r=n(v.tasa);need(r>0,'Escribe una tasa mayor que 0.');
+  return{main:['Años para duplicar (aprox.)',72/r,'num'],rows:[['Cálculo exacto',Math.log(2)/Math.log(1+r/100),'num']],note:'La regla del 72 es una estimación rápida: divide 72 entre la tasa.'}}},
+
+{id:'roi',cat:'ahorro',name:'Retorno de inversión (ROI)',desc:'Qué porcentaje ganaste respecto a lo que invertiste.',tags:'roi retorno ganancia rentabilidad',
+ fields:[F('inv','Inversión inicial',100000,{pre:'$'}),F('fin','Valor final',135000,{pre:'$'}),F('anios','Tiempo',3,{suf:'años'})],
+ run(v){const I=n(v.inv),Fv=n(v.fin),t=n(v.anios);need(I>0,'Escribe la inversión inicial.');need(Fv>0,'Escribe el valor final.');need(t>0,'Escribe el tiempo en años.');
+  return{main:['ROI total',(Fv-I)/I*100,'pct'],rows:[['Ganancia',Fv-I,'mxn'],['ROI anualizado',(Math.pow(Fv/I,1/t)-1)*100,'pct']]}}},
+
+{id:'tir',cat:'ahorro',name:'Tasa interna de retorno (TIR)',desc:'La rentabilidad de una serie de flujos de dinero.',tags:'tir irr proyecto flujos',
+ fields:[F('fl','Flujos por periodo (el primero es la inversión, en negativo)','-100000, 30000, 40000, 50000, 20000',{type:'text',hint:'Sepáralos con comas, sin separador de miles.'})],
+ run(v){const fl=parseFlows(v.fl);const r=irr(fl);need(Number.isFinite(r),'Los flujos necesitan al menos un negativo y un positivo para calcular la TIR.');
+  return{main:['TIR por periodo',r*100,'pct'],rows:[['Número de periodos',fl.length-1,'int'],['Suma de flujos',fl.reduce((a,b)=>a+b,0),'mxn']],note:'Si cada periodo es un año, la TIR es anual.'}}},
+
+{id:'vpn',cat:'ahorro',name:'Valor presente neto (VPN)',desc:'Si un proyecto vale la pena, descontando sus flujos futuros.',tags:'vpn npv proyecto negocio flujos',
+ fields:[F('tasa','Tasa de descuento por periodo',10,{suf:'%'}),F('fl','Flujos por periodo (el primero es la inversión, en negativo)','-100000, 30000, 40000, 50000, 20000',{type:'text',hint:'Sepáralos con comas, sin separador de miles.'})],
+ run(v){const r=n(v.tasa)/100,fl=parseFlows(v.fl);need(r>-1,'La tasa no es válida.');const vpn=fl.reduce((s,c,t)=>s+c/Math.pow(1+r,t),0);
+  return{main:['VPN',vpn,'mxn'],rows:[['Decisión',vpn>0?'Conviene (VPN positivo)':vpn<0?'No conviene (VPN negativo)':'Indiferente','text']],note:'El primer flujo ocurre hoy (periodo 0).'}}},
+
+{id:'cagr',cat:'ahorro',name:'Crecimiento anual compuesto (CAGR)',desc:'Tasa anual promedio a la que creció algo entre dos fechas.',tags:'cagr crecimiento anual ventas inversion',
+ fields:[F('ini','Valor inicial',100000,{pre:'$'}),F('fin','Valor final',180000,{pre:'$'}),F('anios','Años transcurridos',5,{suf:'años'})],
+ run(v){const a=n(v.ini),b=n(v.fin),t=n(v.anios);need(a>0&&b>0,'Los valores deben ser mayores que 0.');need(t>0,'Escribe los años transcurridos.');
+  return{main:['CAGR',(Math.pow(b/a,1/t)-1)*100,'pct'],rows:[['Crecimiento total',(b/a-1)*100,'pct']]}}},
+
+{id:'tasa-efectiva',cat:'ahorro',name:'Tasa nominal a efectiva',desc:'Convierte una tasa anual nominal a la tasa que realmente ganas o pagas.',tags:'tea tasa efectiva anual nominal capitalizacion',
+ fields:[F('tasa','Tasa nominal anual',12,{suf:'%'}),S('m','Capitalización','12',[['1','Anual'],['2','Semestral'],['4','Trimestral'],['12','Mensual'],['365','Diaria']])],
+ run(v){const j=n(v.tasa)/100,m=Number(v.m)||12;need(j>=0,'La tasa no puede ser negativa.');
+  return{main:['Tasa efectiva anual',(Math.pow(1+j/m,m)-1)*100,'pct'],rows:[['Tasa nominal',n(v.tasa),'pct'],['Tasa por periodo',j/m*100,'pct']]}}},
+
+{id:'retiro',cat:'ahorro',name:'Capital para tu retiro',desc:'Cuánto necesitas juntar para vivir de tus inversiones y cuánto ahorrar al mes.',tags:'retiro pension afore jubilacion regla 4',
+ fields:[F('gasto','Gasto mensual deseado en el retiro (pesos de hoy)',20000,{pre:'$'}),F('pension','Pensión mensual esperada (pesos de hoy)',8000,{pre:'$'}),F('anios','Años que faltan para retirarte',25,{suf:'años'}),F('inf','Inflación anual',4,{suf:'%'}),F('retiro','Retiro anual sobre el capital',4,{suf:'%',hint:'La regla del 4% es una referencia popular, no una garantía.'}),F('ahorro','Ahorro actual',100000,{pre:'$'}),F('rend','Rendimiento anual esperado',8,{suf:'%'})],
+ run(v){const g=n(v.gasto),p=n(v.pension),Y=n(v.anios),inf=n(v.inf)/100,tr=n(v.retiro)/100,S0=n(v.ahorro),i=n(v.rend)/1200;
+  need(tr>0,'El retiro anual debe ser mayor que 0%.');need(Y>0,'Escribe los años que faltan.');
+  const capHoy=Math.max(0,g-p)*12/tr,capFut=capHoy*Math.pow(1+inf,Y),N=Math.round(Y*12),gr=Math.pow(1+i,N),falta=Math.max(0,capFut-S0*gr),A=falta===0?0:(i===0?falta/N:falta*i/(gr-1));
+  return{main:['Ahorro mensual necesario',A,'mxn'],rows:[['Capital necesario (pesos de hoy)',capHoy,'mxn'],['Capital necesario (pesos de entonces)',capFut,'mxn'],['Tu ahorro actual crecería a',S0*gr,'mxn']],note:'Supone aportaciones al final de cada mes y un rendimiento constante. Es una guía, no una proyección.'}}},
+
+{id:'poder-adquisitivo',cat:'ahorro',name:'Inflación y poder adquisitivo',desc:'Cuánto costará en el futuro lo que hoy compras, y cuánto valdrá tu dinero.',tags:'inflacion precios futuro compra',
+ fields:[F('monto','Cantidad de hoy',10000,{pre:'$'}),F('inf','Inflación anual',4.5,{suf:'%'}),F('anios','Años',10,{suf:'años'})],
+ run(v){const M=n(v.monto),i=n(v.inf)/100,t=n(v.anios);need(M>0,'Escribe una cantidad.');need(t>=0,'Los años no pueden ser negativos.');
+  const g=Math.pow(1+i,t);return{main:['Lo mismo costará',M*g,'mxn'],rows:[['Tus '+M.toLocaleString('es-MX')+' pesos de hoy comprarán lo de',M/g,'mxn'],['Pérdida de poder de compra',(1-1/g)*100,'pct']],note:'Los años se toman con inflación constante.'}}},
+
+/* ===== Impuestos y nómina (10) ===== */
+{id:'isr-mensual',cat:'impuestos',name:'ISR de sueldo mensual',desc:'Impuesto sobre la renta de un ingreso mensual con la tarifa 2026.',tags:'isr impuesto sueldo salario retencion sat tarifa subsidio',
+ fields:[F('ing','Ingreso mensual gravable',25000,{pre:'$'})],
+ run(v){const I=n(v.ing);need(I>0,'Escribe tu ingreso mensual.');const r=isrMensual(I);
+  return{main:['ISR a retener',r.isr,'mxn'],rows:[['Límite inferior de tu rango',r.li,'mxn'],['Excedente sobre el límite',r.exc,'mxn'],['Tasa sobre el excedente',r.pct,'pct'],['Impuesto marginal',r.marg,'mxn'],['Cuota fija',r.cf,'mxn'],['ISR causado',r.causado,'mxn'],['Subsidio para el empleo',r.sub,'mxn'],['Tasa efectiva',r.isr/I*100,'pct']],
+   note:'Tarifa mensual 2026 del Art. 96 de la LISR. El subsidio aplica a ingresos hasta $11,492.66 al mes y no se paga en efectivo si supera al impuesto.'}}},
+
+{id:'sueldo-neto',cat:'impuestos',name:'Sueldo neto mensual',desc:'Cuánto te queda en mano después de ISR y cuotas del IMSS.',tags:'sueldo neto bruto nomina imss isr descuentos',
+ fields:[F('bruto','Sueldo mensual bruto',30000,{pre:'$'}),F('fi','Factor de integración',FACTOR_MIN,{step:0.0001,hint:'1.0493 es el mínimo de ley (15 días de aguinaldo y 12 de vacaciones).'})],
+ run(v){const B=n(v.bruto),f=n(v.fi);need(B>0,'Escribe tu sueldo bruto.');need(f>=1,'El factor de integración es 1 o más.');
+  const isr=isrMensual(B).isr,im=imssObrero(B,f).imss,neto=B-isr-im;
+  return{main:['Sueldo neto aproximado',neto,'mxn'],rows:[['Sueldo bruto',B,'mxn'],['ISR',isr,'mxn'],['IMSS (cuota del trabajador)',im,'mxn'],['Descuento total',(isr+im)/B*100,'pct']],note:'Estimación con sueldo fijo mensual. No incluye INFONAVIT, fondo de ahorro, préstamos ni otras deducciones.'}}},
+
+{id:'iva',cat:'impuestos',name:'IVA',desc:'Agrega o quita el IVA de un precio.',tags:'iva 16 factura precio impuesto al valor agregado',
+ fields:[S('modo','¿Qué quieres hacer?','mas',[['mas','Agregar IVA a un precio sin IVA'],['menos','Quitar el IVA de un precio con IVA']]),F('monto','Monto',1000,{pre:'$'}),S('tasa','Tasa de IVA','16',[['16','16% (general)'],['8','8% (franja fronteriza)'],['0','0%']])],
+ run(v){const M=n(v.monto),t=Number(v.tasa)/100;need(M>0,'Escribe un monto.');
+  const sub=v.modo==='mas'?M:M/(1+t),total=sub*(1+t);
+  return{main:[v.modo==='mas'?'Total con IVA':'Precio sin IVA',v.modo==='mas'?total:sub,'mxn'],rows:[['Subtotal',sub,'mxn'],['IVA',total-sub,'mxn'],['Total',total,'mxn']]}}},
+
+{id:'aguinaldo',cat:'impuestos',name:'Aguinaldo',desc:'Aguinaldo que te toca y qué parte está exenta de ISR.',tags:'aguinaldo diciembre prestacion exento',
+ fields:[F('sd','Salario diario',600,{pre:'$'}),F('dias','Días de aguinaldo al año',15,{suf:'días',hint:'La ley marca mínimo 15 días.'}),F('trab','Días trabajados en el año',365,{suf:'días'})],
+ run(v){const sd=n(v.sd),d=n(v.dias),t=Math.min(365,n(v.trab));need(sd>0,'Escribe tu salario diario.');need(d>0,'Escribe los días de aguinaldo.');need(t>0,'Escribe los días trabajados.');
+  const A=sd*d*t/365,ex=Math.min(A,30*UMA.dia);
+  return{main:['Aguinaldo bruto',A,'mxn'],rows:[['Parte exenta de ISR',ex,'mxn'],['Parte gravada',A-ex,'mxn']],note:'Exento hasta 30 UMA ($3,519.30 con la UMA 2026). Se paga a más tardar el 20 de diciembre.'}}},
+
+{id:'vacaciones',cat:'impuestos',name:'Vacaciones y prima vacacional',desc:'Días de vacaciones por antigüedad y cuánto te pagan.',tags:'vacaciones prima vacacional antiguedad dias ley',
+ fields:[F('anios','Años cumplidos en la empresa',3,{suf:'años'}),F('sd','Salario diario',600,{pre:'$'}),F('prima','Prima vacacional',25,{suf:'%',hint:'La ley marca mínimo 25%.'})],
+ run(v){const y=Math.floor(n(v.anios)),sd=n(v.sd),p=n(v.prima)/100;need(y>=1,'Necesitas al menos 1 año cumplido.');need(sd>0,'Escribe tu salario diario.');
+  const d=vacDias(y),pv=d*sd,pr=pv*p;return{main:['Días de vacaciones',d,'int'],rows:[['Pago de vacaciones',pv,'mxn'],['Prima vacacional',pr,'mxn'],['Total',pv+pr,'mxn']],note:'Tabla de la Ley Federal del Trabajo vigente: 12 días el primer año, con aumento de 2 días por año hasta 20; después 2 días cada 5 años.'}}},
+
+{id:'finiquito',cat:'impuestos',name:'Finiquito y liquidación',desc:'Estimación de lo que te corresponde al terminar la relación laboral.',tags:'finiquito liquidacion despido renuncia indemnizacion',
+ fields:[F('sd','Salario diario',600,{pre:'$'}),F('pend','Días de sueldo pendientes',10,{suf:'días'}),F('trab','Días trabajados en el año',200,{suf:'días'}),F('dias','Días de aguinaldo al año',15,{suf:'días'}),F('vac','Días de vacaciones pendientes',6,{suf:'días'}),F('prima','Prima vacacional',25,{suf:'%'}),S('desp','¿Despido injustificado?','no',[['no','No (renuncia o término de contrato)'],['si','Sí, quiero estimar la indemnización']]),F('anios','Años de antigüedad',3,{suf:'años',showIf:v=>v.desp==='si'})],
+ run(v){const sd=n(v.sd);need(sd>0,'Escribe tu salario diario.');
+  const sueldo=sd*n(v.pend),agui=sd*n(v.dias)*Math.min(365,n(v.trab))/365,vac=sd*n(v.vac),prima=vac*n(v.prima)/100,fin=sueldo+agui+vac+prima;
+  const rows=[['Sueldo pendiente',sueldo,'mxn'],['Aguinaldo proporcional',agui,'mxn'],['Vacaciones pendientes',vac,'mxn'],['Prima vacacional',prima,'mxn'],['Finiquito (antes de ISR)',fin,'mxn']];
+  let tot=fin;
+  if(v.desp==='si'){const sdi=sd*FACTOR_MIN,ind=90*sdi+20*n(v.anios)*sdi;rows.push(['Indemnización (3 meses + 20 días por año)',ind,'mxn']);tot+=ind}
+  return{main:[v.desp==='si'?'Total estimado':'Finiquito estimado',tot,'mxn'],rows,note:'Estimación informativa antes de ISR. No incluye prima de antigüedad ni otros conceptos. Para un caso real consulta a un abogado laboral o a la Procuraduría de la Defensa del Trabajo.'}}},
+
+{id:'sdi',cat:'impuestos',name:'Salario diario integrado (SDI)',desc:'Salario base de cotización al IMSS con tus prestaciones.',tags:'sdi sbc salario integrado imss factor integracion',
+ fields:[F('sd','Salario diario',600,{pre:'$'}),F('agui','Días de aguinaldo',15,{suf:'días'}),F('vac','Días de vacaciones',12,{suf:'días'}),F('prima','Prima vacacional',25,{suf:'%'})],
+ run(v){const sd=n(v.sd);need(sd>0,'Escribe tu salario diario.');const f=(365+n(v.agui)+n(v.vac)*n(v.prima)/100)/365;
+  return{main:['Salario diario integrado',sd*f,'mxn'],rows:[['Factor de integración',f,'dec4'],['SDI mensual (30.4 días)',sd*f*30.4,'mxn']],note:'Tope de cotización: 25 UMA ($'+(25*UMA.dia).toFixed(2)+' diarios).'}}},
+
+{id:'horas-extra',cat:'impuestos',name:'Horas extra',desc:'Pago de horas extra dobles y triples.',tags:'horas extra tiempo extra doble triple jornada',
+ fields:[F('sd','Salario diario',500,{pre:'$'}),F('jor','Horas de tu jornada diaria',8,{suf:'hrs'}),F('dob','Horas extra dobles',6,{suf:'hrs'}),F('tri','Horas extra triples',0,{suf:'hrs'})],
+ run(v){const sd=n(v.sd),j=n(v.jor);need(sd>0,'Escribe tu salario diario.');need(j>0,'Escribe las horas de tu jornada.');
+  const h=sd/j,d=h*2*n(v.dob),t=h*3*n(v.tri);
+  return{main:['Pago por horas extra',d+t,'mxn'],rows:[['Valor de tu hora normal',h,'mxn'],['Horas dobles',d,'mxn'],['Horas triples',t,'mxn']],note:'La ley permite hasta 3 horas extra al día y 3 veces por semana pagadas al doble; las demás se pagan al triple. Es adicional a tu salario normal.'}}},
+
+{id:'honorarios',cat:'impuestos',name:'Factura de honorarios',desc:'Total a cobrar y retenciones al facturar servicios profesionales.',tags:'honorarios factura retencion isr iva freelance recibo',
+ fields:[F('sub','Subtotal de tu factura',20000,{pre:'$'}),S('ret','¿A quién le facturas?','pm',[['pm','A una persona moral (empresa)'],['pf','A una persona física o consumidor final']])],
+ run(v){const S0=n(v.sub);need(S0>0,'Escribe el subtotal.');const iva=S0*0.16,isr=v.ret==='pm'?S0*0.10:0,riva=v.ret==='pm'?S0*0.16*2/3:0;
+  return{main:['Total a recibir',S0+iva-isr-riva,'mxn'],rows:[['IVA trasladado (16%)',iva,'mxn'],['Retención de ISR (10%)',isr,'mxn'],['Retención de IVA (2/3 partes)',riva,'mxn'],['Total de la factura',S0+iva,'mxn']],note:'Para personas físicas con servicios profesionales. Las retenciones se acreditan en tus pagos y declaraciones. Confirma tu régimen con tu contador.'}}},
+
+{id:'uma',cat:'impuestos',name:'Convertidor de UMA',desc:'Pasa UMAs a pesos o pesos a UMAs con el valor de 2026.',tags:'uma unidad de medida multas creditos infonavit',
+ fields:[S('modo','Convertir','umas',[['umas','De UMAs a pesos'],['pesos','De pesos a UMAs']]),F('monto','Cantidad',10,{step:'any'}),S('base','Valor de la UMA','dia',[['dia','Diaria ($117.31)'],['mes','Mensual ($3,566.22)'],['anio','Anual ($42,794.64)']])],
+ run(v){const M=n(v.monto),u=UMA[v.base]||UMA.dia;need(M>0,'Escribe una cantidad mayor que 0.');
+  return v.modo==='umas'?{main:['Equivale a',M*u,'mxn'],rows:[['Valor de la UMA usado',u,'mxn']],note:'UMA 2026, vigente desde el 1 de febrero de 2026.'}:{main:['Equivale a (UMAs)',M/u,'num'],rows:[['Valor de la UMA usado',u,'mxn']],note:'UMA 2026, vigente desde el 1 de febrero de 2026.'}}},
+
+/* ===== Negocio (8) ===== */
+{id:'margen-markup',cat:'negocio',name:'Margen y markup',desc:'Precio de venta, margen y sobreprecio a partir de tu costo.',tags:'margen markup precio ganancia utilidad costo',
+ fields:[S('modo','¿Qué conoces?','a',[['a','Tengo costo y precio de venta'],['b','Quiero un margen sobre el precio']]),F('costo','Costo por unidad',80,{pre:'$'}),F('precio','Precio de venta',120,{pre:'$',showIf:v=>v.modo==='a'}),F('mar','Margen deseado',35,{suf:'%',showIf:v=>v.modo==='b'})],
+ run(v){const c=n(v.costo);need(c>0,'Escribe el costo.');let p;
+  if(v.modo==='a'){p=n(v.precio);need(p>0,'Escribe el precio de venta.')}else{const m=n(v.mar)/100;need(m>=0&&m<1,'El margen debe estar entre 0% y 99%.');p=c/(1-m)}
+  return{main:[v.modo==='a'?'Margen sobre precio':'Precio de venta',v.modo==='a'?(p-c)/p*100:p,v.modo==='a'?'pct':'mxn'],rows:[['Ganancia por unidad',p-c,'mxn'],['Markup sobre el costo',(p-c)/c*100,'pct'],['Margen sobre el precio',(p-c)/p*100,'pct']],note:'Margen = ganancia ÷ precio. Markup = ganancia ÷ costo. No son lo mismo.'}}},
+
+{id:'punto-equilibrio',cat:'negocio',name:'Punto de equilibrio',desc:'Cuántas unidades debes vender para no perder dinero.',tags:'equilibrio costos fijos variables break even',
+ fields:[F('fijos','Costos fijos mensuales',30000,{pre:'$'}),F('precio','Precio de venta por unidad',250,{pre:'$'}),F('var','Costo variable por unidad',130,{pre:'$'})],
+ run(v){const f=n(v.fijos),p=n(v.precio),c=n(v.var);need(f>0,'Escribe tus costos fijos.');need(p>c,'El precio debe ser mayor que el costo variable.');
+  const u=f/(p-c);return{main:['Unidades por mes',Math.ceil(u-1e-9),'int'],rows:[['Cálculo exacto',u,'num'],['Ventas necesarias',u*p,'mxn'],['Margen de contribución por unidad',p-c,'mxn'],['Margen de contribución',(p-c)/p*100,'pct']]}}},
+
+{id:'descuento',cat:'negocio',name:'Descuento y precio final',desc:'Precio con descuento, incluso con un segundo descuento encadenado.',tags:'descuento oferta rebaja promocion',
+ fields:[F('precio','Precio original',1500,{pre:'$'}),F('d1','Descuento',30,{suf:'%'}),F('d2','Segundo descuento (opcional)',0,{suf:'%'})],
+ run(v){const p=n(v.precio),a=n(v.d1)/100,b=n(v.d2)/100;need(p>0,'Escribe el precio original.');need(a>=0&&a<=1&&b>=0&&b<=1,'Los descuentos deben estar entre 0% y 100%.');
+  const f=p*(1-a)*(1-b);return{main:['Precio final',f,'mxn'],rows:[['Ahorras',p-f,'mxn'],['Descuento total real',(1-f/p)*100,'pct']],note:'Dos descuentos no se suman: el segundo se aplica al precio ya rebajado.'}}},
+
+{id:'porcentaje',cat:'negocio',name:'Calculadora de porcentajes',desc:'X% de Y, qué porcentaje es X de Y, y sumar o restar un porcentaje.',tags:'porcentaje por ciento regla de tres',
+ fields:[S('modo','¿Qué quieres calcular?','a',[['a','¿Cuánto es X% de Y?'],['b','¿X es qué porcentaje de Y?'],['c','Y más X%'],['d','Y menos X%']]),F('x','Valor X',15,{step:'any'}),F('y','Valor Y',2000,{step:'any'})],
+ run(v){const x=n(v.x),y=n(v.y);
+  if(v.modo==='a')return{main:[x+'% de '+y,y*x/100,'num']};
+  if(v.modo==='b'){need(y!==0,'Y no puede ser 0.');return{main:['X es el',x/y*100,'pct'],rows:[['de Y','','text']]}}
+  if(v.modo==='c')return{main:['Resultado',y*(1+x/100),'num'],rows:[['Cambio',y*x/100,'num']]};
+  return{main:['Resultado',y*(1-x/100),'num'],rows:[['Cambio',-y*x/100,'num']]}}},
+
+{id:'cambio-porcentual',cat:'negocio',name:'Cambio porcentual',desc:'Cuánto subió o bajó algo entre dos valores.',tags:'variacion aumento disminucion crecimiento ventas',
+ fields:[F('ini','Valor inicial',40000,{step:'any'}),F('fin','Valor final',46000,{step:'any'})],
+ run(v){const a=n(v.ini),b=n(v.fin);need(a!==0,'El valor inicial no puede ser 0.');const c=(b-a)/Math.abs(a)*100;
+  return{main:[c>=0?'Aumento':'Disminución',c,'pct'],rows:[['Diferencia',b-a,'num']]}}},
+
+{id:'comision-plataforma',cat:'negocio',name:'Precio para cubrir comisiones',desc:'Cuánto cobrar para recibir un neto exacto después de la comisión de la plataforma.',tags:'comision terminal pago tarjeta mercado libre stripe paypal',
+ fields:[F('neto','Neto que quieres recibir',1000,{pre:'$'}),F('com','Comisión de la plataforma',3.6,{suf:'%'}),F('fijo','Cargo fijo por transacción',3,{pre:'$'})],
+ run(v){const N=n(v.neto),c=n(v.com)/100,f=n(v.fijo);need(N>0,'Escribe el neto que quieres recibir.');need(c>=0&&c<1,'La comisión debe estar entre 0% y 99%.');
+  const p=(N+f)/(1-c);return{main:['Precio a cobrar',p,'mxn'],rows:[['Comisión total',p-N,'mxn']],note:'Revisa si la comisión de tu plataforma ya incluye IVA.'}}},
+
+{id:'depreciacion',cat:'negocio',name:'Depreciación en línea recta',desc:'Desgaste anual de un equipo o vehículo durante su vida útil.',tags:'depreciacion activo equipo vida util contabilidad',
+ fields:[F('costo','Costo del activo',120000,{pre:'$'}),F('res','Valor residual',20000,{pre:'$'}),F('vida','Vida útil',5,{suf:'años'})],
+ run(v){const c=n(v.costo),r=n(v.res),Y=Math.round(n(v.vida));need(c>0,'Escribe el costo del activo.');need(r>=0&&r<c,'El valor residual debe ser menor que el costo.');need(Y>=1&&Y<=40,'La vida útil debe ser de 1 a 40 años.');
+  const d=(c-r)/Y,rows=[];for(let y=1;y<=Y;y++)rows.push([y,d,d*y,c-d*y]);
+  return{main:['Depreciación anual',d,'mxn'],rows:[['Depreciación mensual',d/12,'mxn'],['Tasa anual',d/c*100,'pct']],table:{head:['Año','Depreciación','Acumulada','Valor en libros'],rows,f:['int','mxn0','mxn0','mxn0']},note:'Método contable simple. Para efectos fiscales aplica los porcentajes máximos de la LISR.'}}},
+
+{id:'utilidad-producto',cat:'negocio',name:'Utilidad mensual de un producto',desc:'Cuánto ganas al mes después de comisiones y gastos fijos.',tags:'utilidad ganancia negocio ventas emprendimiento',
+ fields:[F('precio','Precio de venta',350,{pre:'$'}),F('costo','Costo por unidad',150,{pre:'$'}),F('com','Comisión por venta',8,{suf:'%'}),F('uni','Unidades vendidas al mes',120,{suf:'pzas'}),F('fijos','Gastos fijos mensuales',6000,{pre:'$'})],
+ run(v){const p=n(v.precio),c=n(v.costo),k=n(v.com)/100,u=n(v.uni),f=n(v.fijos);need(p>0,'Escribe el precio de venta.');
+  const gu=p*(1-k)-c,ut=gu*u-f,ing=p*u;
+  return{main:['Utilidad mensual',ut,'mxn'],rows:[['Ingresos por ventas',ing,'mxn'],['Ganancia por unidad',gu,'mxn'],['Utilidad sobre ventas',ing>0?ut/ing*100:0,'pct']],note:'Antes de impuestos.'}}},
+
+/* ===== Día a día y salud (8) ===== */
+{id:'presupuesto',cat:'diario',name:'Presupuesto 50/30/20',desc:'Reparte tu ingreso entre necesidades, gustos y ahorro.',tags:'presupuesto gastos ahorro regla 50 30 20',
+ fields:[F('ing','Ingreso mensual neto',20000,{pre:'$'}),F('nec','Necesidades',50,{suf:'%'}),F('des','Gustos',30,{suf:'%'}),F('aho','Ahorro y deudas',20,{suf:'%'})],
+ run(v){const I=n(v.ing),a=n(v.nec),b=n(v.des),c=n(v.aho);need(I>0,'Escribe tu ingreso mensual.');need(Math.abs(a+b+c-100)<0.01,'Los tres porcentajes deben sumar 100 (ahora suman '+(a+b+c)+').');
+  return{main:['Para necesidades',I*a/100,'mxn'],rows:[['Gustos',I*b/100,'mxn'],['Ahorro y deudas',I*c/100,'mxn']],note:'Necesidades: renta, comida, transporte, servicios. Gustos: salidas, suscripciones. Ajusta los porcentajes a tu caso.'}}},
+
+{id:'fondo-emergencia',cat:'diario',name:'Fondo de emergencia',desc:'Cuánto deberías tener ahorrado para imprevistos y en cuánto tiempo lo logras.',tags:'emergencia ahorro imprevistos colchon',
+ fields:[F('gasto','Gastos esenciales al mes',15000,{pre:'$'}),F('meses','Meses de cobertura',6,{suf:'meses'}),F('ahorro','Ahorro actual',20000,{pre:'$'}),F('apor','Aportación mensual',3000,{pre:'$'})],
+ run(v){const g=n(v.gasto),m=n(v.meses),a=n(v.ahorro),p=n(v.apor);need(g>0,'Escribe tus gastos mensuales.');need(m>0,'Escribe los meses de cobertura.');
+  const meta=g*m,falta=Math.max(0,meta-a);
+  return{main:['Meta del fondo',meta,'mxn'],rows:[['Te falta',falta,'mxn'],['Meses para lograrlo',falta===0?0:p>0?Math.ceil(falta/p):NaN,'int']],note:'Se suele recomendar de 3 a 6 meses de gastos; más si tus ingresos son variables.'}}},
+
+{id:'dividir-cuenta',cat:'diario',name:'Dividir la cuenta con propina',desc:'Propina y cuánto paga cada persona.',tags:'propina restaurante cuenta dividir personas',
+ fields:[F('cuenta','Total de la cuenta',1850,{pre:'$'}),F('prop','Propina',10,{suf:'%'}),F('pers','Personas',4,{suf:'pers.'})],
+ run(v){const c=n(v.cuenta),p=n(v.prop)/100,k=Math.round(n(v.pers));need(c>0,'Escribe el total de la cuenta.');need(k>=1,'Debe haber al menos 1 persona.');
+  const tip=c*p,tot=c+tip;return{main:['Cada persona paga',tot/k,'mxn'],rows:[['Propina',tip,'mxn'],['Total con propina',tot,'mxn']]}}},
+
+{id:'gasolina',cat:'diario',name:'Costo de un viaje en auto',desc:'Gasolina, casetas y costo por persona.',tags:'gasolina viaje auto km rendimiento casetas combustible',
+ fields:[F('km','Distancia (un sentido)',320,{suf:'km'}),S('ida','Tipo de viaje','2',[['1','Solo ida'],['2','Ida y vuelta']]),F('rend','Rendimiento del auto',12,{suf:'km/l'}),F('precio','Precio por litro',24,{pre:'$',hint:'Ejemplo: escribe el precio que pagas hoy.'}),F('casetas','Casetas y estacionamiento',600,{pre:'$'}),F('pers','Personas que van',3,{suf:'pers.'})],
+ run(v){const d=n(v.km)*Number(v.ida||1),r=n(v.rend),pl=n(v.precio),cs=n(v.casetas),k=Math.round(n(v.pers));need(d>0,'Escribe la distancia.');need(r>0,'Escribe el rendimiento del auto.');need(k>=1,'Debe ir al menos 1 persona.');
+  const l=d/r,g=l*pl,tot=g+cs;return{main:['Costo total del viaje',tot,'mxn'],rows:[['Litros de gasolina',l,'num'],['Gasolina',g,'mxn'],['Costo por persona',tot/k,'mxn'],['Costo por kilómetro',tot/d,'mxn']]}}},
+
+{id:'tipo-cambio',cat:'diario',name:'Conversión de moneda',desc:'Convierte entre pesos y otra moneda con el tipo de cambio que tú indiques.',tags:'dolar euro tipo de cambio divisas moneda',
+ fields:[S('dir','Dirección','a',[['a','De otra moneda a pesos'],['b','De pesos a otra moneda']]),F('monto','Cantidad',100,{step:'any'}),F('tc','Pesos por 1 unidad de la otra moneda',18,{step:'any',hint:'Ejemplo: escribe el tipo de cambio de hoy. Esta página no consulta cotizaciones.'})],
+ run(v){const M=n(v.monto),t=n(v.tc);need(M>0,'Escribe una cantidad.');need(t>0,'Escribe el tipo de cambio.');
+  return v.dir==='a'?{main:['Equivale a',M*t,'mxn'],rows:[['Tipo de cambio',t,'mxn']]}:{main:['Equivale a (otra moneda)',M/t,'num'],rows:[['Tipo de cambio',t,'mxn']]}}},
+
+{id:'imc',cat:'diario',name:'Índice de masa corporal (IMC)',desc:'Relación entre tu peso y tu estatura, con la clasificación de la OMS.',tags:'imc peso estatura salud masa corporal',
+ fields:[F('peso','Peso',70,{suf:'kg',step:'any'}),F('est','Estatura',170,{suf:'cm',step:'any'})],
+ run(v){const w=n(v.peso),h=n(v.est)/100;need(w>0,'Escribe tu peso.');need(h>0.5&&h<2.6,'Escribe tu estatura en centímetros.');const b=w/(h*h);
+  const c=b<18.5?'Bajo peso':b<25?'Peso normal':b<30?'Sobrepeso':'Obesidad';
+  return{main:['IMC',b,'num'],rows:[['Clasificación OMS',c,'text']],note:'El IMC es una referencia general: no distingue músculo de grasa ni sustituye una valoración médica.'}}},
+
+{id:'calorias',cat:'diario',name:'Gasto calórico diario',desc:'Calorías que tu cuerpo gasta en reposo y con tu nivel de actividad.',tags:'calorias metabolismo basal tmb actividad energia',
+ fields:[S('sexo','Sexo','h',[['h','Hombre'],['m','Mujer']]),F('edad','Edad',30,{suf:'años'}),F('peso','Peso',70,{suf:'kg',step:'any'}),F('est','Estatura',170,{suf:'cm',step:'any'}),S('act','Actividad física','1.375',[['1.2','Casi nula'],['1.375','Ligera (1 a 3 días por semana)'],['1.55','Moderada (3 a 5 días)'],['1.725','Alta (6 a 7 días)'],['1.9','Muy alta (trabajo físico o doble sesión)']])],
+ run(v){const a=n(v.edad),w=n(v.peso),h=n(v.est);need(a>=15&&a<=100,'Escribe una edad entre 15 y 100 años.');need(w>0&&h>0,'Escribe tu peso y estatura.');
+  const tmb=10*w+6.25*h-5*a+(v.sexo==='h'?5:-161);return{main:['Calorías para mantener tu peso',tmb*Number(v.act),'int'],rows:[['Metabolismo basal (en reposo)',tmb,'int']],note:'Fórmula de Mifflin-St Jeor. Es una estimación general; para metas de nutrición consulta a un profesional.'}}},
+
+{id:'dias-entre-fechas',cat:'diario',name:'Días entre dos fechas',desc:'Cuántos días, semanas y meses hay de una fecha a otra.',tags:'fechas dias calendario edad antiguedad plazo',
+ fields:[F('a','Desde','2026-01-01',{type:'date'}),F('b','Hasta',iso(new Date()),{type:'date'})],
+ run(v){let a=parseDate(v.a),b=parseDate(v.b);if(a>b){const t=a;a=b;b=t}
+  const days=Math.round((b-a)/86400000);let y=b.getUTCFullYear()-a.getUTCFullYear(),m=b.getUTCMonth()-a.getUTCMonth(),d=b.getUTCDate()-a.getUTCDate();
+  if(d<0){m--;d+=new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),0)).getUTCDate()}if(m<0){y--;m+=12}
+  return{main:['Días de diferencia',days,'int'],rows:[['Semanas',days/7,'num'],['Años, meses y días',y+' años, '+m+' meses, '+d+' días','text']]}}}
+];
+</script>
+
+<script>
+/* ---------- Interfaz ---------- */
+(function(){
+  var nf2=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+  var nf0=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+  var nfN=new Intl.NumberFormat('es-MX',{maximumFractionDigits:2});
+  var nfP=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+  var nf4=new Intl.NumberFormat('es-MX',{minimumFractionDigits:4,maximumFractionDigits:4});
+  function plural(k,s,p){return k+' '+(k===1?s:p)}
+  function ym(m){
+    m=Math.round(m);if(m<=0)return '0 meses';
+    var y=Math.floor(m/12),r=m%12,out=[];
+    if(y)out.push(plural(y,'año','años'));
+    if(r)out.push(plural(r,'mes','meses'));
+    return out.join(' y ');
+  }
+  function fmt(f,v){
+    if(f==='text')return String(v);
+    if(typeof v!=='number'||!isFinite(v))return '—';
+    switch(f){
+      case 'mxn':return nf2.format(v);
+      case 'mxn0':return nf0.format(v);
+      case 'pct':return nfP.format(v)+'%';
+      case 'int':return nfN.format(Math.round(v));
+      case 'x':return nfN.format(v)+'×';
+      case 'dec4':return nf4.format(v);
+      case 'ym':return ym(v);
+      default:return nfN.format(v);
+    }
+  }
+
+  var $=function(s){return document.querySelector(s)};
+  var home=$('#home'),view=$('#calcview'),chipsEl=$('#chips'),listEl=$('#list'),qEl=$('#q');
+  var cat='all',query='',state={},lastText='';
+
+  function norm(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
+  function catLabel(id){for(var i=0;i<CATS.length;i++)if(CATS[i].id===id)return CATS[i].label;return ''}
+  function byId(id){for(var i=0;i<CALCS.length;i++)if(CALCS[i].id===id)return CALCS[i];return null}
+  function defaults(c){var o={};c.fields.forEach(function(f){o[f.k]=f.def});return o}
+
+  function renderChips(){
+    var items=[{id:'all',label:'Todas',n:CALCS.length}].concat(CATS.map(function(c){return{id:c.id,label:c.label,n:CALCS.filter(function(x){return x.cat===c.id}).length}}));
+    chipsEl.innerHTML=items.map(function(it){
+      return '<button type="button" class="chip" data-cat="'+it.id+'" aria-pressed="'+(cat===it.id)+'">'+it.label+'<span class="n">'+it.n+'</span></button>';
+    }).join('');
+  }
+  function tile(c){return '<a class="tile" href="#'+c.id+'"><b>'+c.name+'</b><small>'+c.desc+'</small></a>'}
+  function renderList(){
+    var q=norm(query.trim());
+    var res=CALCS.filter(function(c){
+      if(cat!=='all'&&c.cat!==cat)return false;
+      return !q||norm(c.name+' '+c.desc+' '+(c.tags||'')+' '+catLabel(c.cat)).indexOf(q)>-1;
+    });
+    if(!res.length){listEl.innerHTML='<p class="empty">No hay calculadoras para «'+query.replace(/[<>&]/g,'')+'». Prueba con otra palabra, por ejemplo crédito, impuestos o ahorro.</p>';return}
+    listEl.innerHTML=CATS.map(function(ct){
+      var g=res.filter(function(c){return c.cat===ct.id});
+      if(!g.length)return '';
+      return '<h2 class="cat">'+ct.label+'<span>'+g.length+'</span></h2><div class="grid">'+g.map(tile).join('')+'</div>';
+    }).join('');
+  }
+
+  function fieldHTML(f){
+    var id='f-'+f.k,ctl='';
+    if(f.type==='select'){
+      ctl='<select id="'+id+'">'+f.options.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>';
+    }else if(f.type==='text'){
+      ctl='<input id="'+id+'" type="text" autocomplete="off" spellcheck="false">';
+    }else if(f.type==='date'){
+      ctl='<input id="'+id+'" type="date">';
+    }else{
+      ctl='<input id="'+id+'" type="number" inputmode="decimal" step="'+(f.step||'any')+'" autocomplete="off">';
+    }
+    return '<div class="field" data-k="'+f.k+'"><label for="'+id+'">'+f.label+'</label><div class="ctl">'+(f.pre?'<span class="ad">'+f.pre+'</span>':'')+ctl+(f.suf?'<span class="ad">'+f.suf+'</span>':'')+'</div>'+(f.hint?'<div class="hint">'+f.hint+'</div>':'')+'</div>';
+  }
+
+  function openCalc(c){
+    var vals=state[c.id]||(state[c.id]=defaults(c));
+    var rel=CALCS.filter(function(x){return x.cat===c.cat&&x.id!==c.id}).slice(0,4);
+    view.innerHTML=
+      '<a class="back" href="#">← Todas las calculadoras</a>'+
+      '<h2 class="calc-h">'+c.name+'</h2><p class="calc-d">'+c.desc+'</p>'+
+      '<div class="calc"><div class="panel" id="inputs">'+c.fields.map(fieldHTML).join('')+'</div>'+
+      '<div class="panel res" id="out" aria-live="polite"></div></div>'+
+      (rel.length?'<div class="rel"><h3 class="cat">Más de '+catLabel(c.cat)+'</h3><div class="grid">'+rel.map(tile).join('')+'</div></div>':'');
+    c.fields.forEach(function(f){
+      var el=document.getElementById('f-'+f.k);
+      el.value=vals[f.k];
+      var h=function(){
+        vals[f.k]=f.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value;
+        update(c,vals);
+      };
+      el.addEventListener('input',h);
+      el.addEventListener('change',h);
+    });
+    update(c,vals);
+  }
+
+  function update(c,vals){
+    c.fields.forEach(function(f){
+      var w=document.querySelector('.field[data-k="'+f.k+'"]');
+      if(w)w.hidden=!!(f.showIf&&!f.showIf(vals));
+    });
+    var out=document.getElementById('out'),r;
+    try{r=c.run(vals)}catch(e){
+      out.innerHTML='<div class="res-label">Resultado</div><p class="err" role="alert"></p>';
+      out.querySelector('.err').textContent=e.message||'Revisa los datos.';
+      lastText='';return;
+    }
+    var html='<div class="res-label"></div><div class="res-main"></div>';
+    html+='<dl class="rows"></dl>';
+    out.innerHTML=html+'<div class="tw" hidden></div><p class="note" hidden></p><button type="button" class="copy">Copiar resultado</button>';
+    out.querySelector('.res-label').textContent=r.main[0];
+    out.querySelector('.res-main').textContent=fmt(r.main[2],r.main[1]);
+    var dl=out.querySelector('.rows'),lines=[r.main[0]+': '+fmt(r.main[2],r.main[1])];
+    (r.rows||[]).forEach(function(x){
+      var d=document.createElement('div');d.className='row';
+      var dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=x[0];dd.textContent=fmt(x[2],x[1]);d.appendChild(dt);d.appendChild(dd);dl.appendChild(d);
+      lines.push(x[0]+': '+fmt(x[2],x[1]));
+    });
+    if(!(r.rows||[]).length)dl.hidden=true;
+    if(r.table){
+      var tw=out.querySelector('.tw');tw.hidden=false;
+      var t='<table><thead><tr>'+r.table.head.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+
+        r.table.rows.map(function(row){return '<tr>'+row.map(function(cell,i){return '<td>'+fmt(r.table.f[i],cell)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>';
+      tw.innerHTML=t;
+    }
+    if(r.note){var nt=out.querySelector('.note');nt.hidden=false;nt.textContent=r.note}
+    lastText=c.name+'\n'+lines.join('\n');
+    var btn=out.querySelector('.copy');
+    btn.addEventListener('click',function(){
+      var done=function(ok){btn.textContent=ok?'Copiado':'No se pudo copiar';setTimeout(function(){btn.textContent='Copiar resultado'},1600)};
+      try{navigator.clipboard.writeText(lastText).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}
+    });
+  }
+
+  function route(){
+    var id=(location.hash||'').replace(/^#/,''),c=id?byId(id):null;
+    if(c){home.hidden=true;view.hidden=false;openCalc(c);window.scrollTo(0,0)}
+    else{view.hidden=true;home.hidden=false;view.innerHTML=''}
+  }
+
+  chipsEl.addEventListener('click',function(e){
+    var b=e.target.closest('.chip');if(!b)return;
+    cat=b.getAttribute('data-cat');renderChips();renderList();
+  });
+  qEl.addEventListener('input',function(){query=qEl.value;renderList()});
+  window.addEventListener('hashchange',route);
+
+  renderChips();renderList();route();
+})();
+</script>
+</body>
+</html>
